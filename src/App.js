@@ -1,15 +1,15 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { MantineProvider } from "@mantine/core";
-import LoginPage from "./pages/LoginPage";
+import "bootstrap/dist/css/bootstrap.min.css";
+import LoginRegisterPage from "./pages/LoginRegisterPage";
+import ContactsPage from "./pages/ContactsPage";
 
 export default function App() {
   return (
-    <MantineProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LoginPage />} />
-        </Routes>
-      </BrowserRouter>
-    </MantineProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LoginRegisterPage />} />
+        <Route path="/contacts" element={<ContactsPage />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
