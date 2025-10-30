@@ -1,85 +1,111 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import Header from "../components/Header";
+import SearchBar from "../components/SearchBar";
+import ContactList from "../components/ContactList";
+import ContactFormModal from "../components/ContactFormModal";
+import ContactDetailModal from "../components/ContactDetailModal";
+import { useContacts } from "../hooks/useContacts";
 
 export default function ContactsPage() {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [showModal, setShowModal] = useState(false);
+  const [modalMode, setModalMode] = useState("add");
+  const [selectedContact, setSelectedContact] = useState(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: ""
+  });
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const navigate = useNavigate();
+
+  const {
+    filteredContacts,
+    searchQuery,
+    setSearchQuery,
+    createContact,
+    updateContact,
+    deleteContact,
+  } = useContacts(currentUser?.id);
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+    if (!user) {
+      navigate("/");
+      return;
+    }
+    setCurrentUser(user);
+  }, [navigate]);
+
+  function handleLogout() {
+    localStorage.removeItem("currentUser");
+    navigate("/");
+  }
+
+  function openAddModal() {
+    setModalMode("add");
+    setFormData({ name: "", email: "", phone: "", address: "" });
+    setShowModal(true);
+  }
+
+  function openEditModal(contact) {
+    setModalMode("edit");
+    setSelectedContact(contact);
+    setFormData({
+      name: contact.name,
+      email: contact.email,
+      phone: contact.phone,
+      address: contact.address
+    });
+    setShowModal(true);
+  }
+
+  function openDetailModal(contact) {
+    setSelectedContact(contact);
+    setShowDetailModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setSelectedContact(null);
+    setFormData({ name: "", email: "", phone: "", address: "" });
+  }
+
+  function closeDetailModal() {
+    setShowDetailModal(false);
+    setSelectedContact(null);
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    
+    try {
+      if (modalMode === "add") {
+        await createContact(formData);
+      } else {
+        await updateContact(selectedContact.id, formData);
+      }
+      closeModal();
+    } catch (err) {
+      console.error("Lỗi khi lưu liên hệ:", err);
+    }
+  }
+
+  async function handleDelete(contactId) {
+    if (window.confirm("Bạn có chắc chắn muốn xóa liên hệ này?")) {
+      try {
+        await deleteContact(contactId);
+      } catch (err) {
+        console.error("Lỗi khi xóa liên hệ:", err);
+      }
+    }
+  }
+
   return (
     <div className="bg-light min-vh-100">
-      {/* HEADER */}
-      <header
-        className="bg-white border-bottom"
-        style={{ borderColor: "#e5e7eb" }}
-      >
-        <div
-          className="d-flex align-items-center justify-content-between px-3 py-2"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto",
-          }}
-        >
-          {/* LEFT: APP NAME */}
-          <div className="d-flex align-items-center gap-2">
-            <div
-              className="d-flex align-items-center justify-content-center rounded border bg-white"
-              style={{
-                width: 32,
-                height: 32,
-                fontSize: "16px",
-                borderColor: "#cbd5e1",
-              }}
-            >
-              📘
-            </div>
-            <div
-              className="fw-semibold"
-              style={{
-                fontSize: "0.95rem",
-                color: "#0f172a",
-              }}
-            >
-              Quản lý Danh bạ
-            </div>
-          </div>
-
-          {/* RIGHT: USER + LOGOUT */}
-          <div className="d-flex align-items-center gap-3">
-            <div
-              className="d-flex align-items-center gap-2 px-3 py-2 rounded border bg-white"
-              style={{
-                fontSize: "0.9rem",
-                color: "#0f172a",
-                borderColor: "#cbd5e1",
-              }}
-            >
-              <span role="img" aria-label="user">
-                👤
-              </span>
-              <span>Ngô Nguyễn Trung Nguyên</span>
-            </div>
-
-            <button
-              className="btn btn-outline-secondary d-flex align-items-center gap-2 fw-semibold"
-              style={{
-                fontSize: "0.9rem",
-                borderColor: "#cbd5e1",
-                color: "#0f172a",
-              }}
-              type="button"
-            >
-              <span
-                className="d-inline-flex align-items-center justify-content-center border rounded bg-white"
-                style={{
-                  width: 20,
-                  height: 20,
-                  fontSize: "0.75rem",
-                  lineHeight: 1,
-                }}
-              >
-                ↪
-              </span>
-              <span>Đăng xuất</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      <Header userName={currentUser?.name} onLogout={handleLogout} />
 
       {/* MAIN CONTENT */}
       <main
@@ -107,7 +133,7 @@ export default function ContactsPage() {
                 color: "#64748b",
               }}
             >
-              1 liên hệ
+              {filteredContacts.length} liên hệ
             </div>
           </div>
 
@@ -115,6 +141,7 @@ export default function ContactsPage() {
             className="btn btn-primary d-flex align-items-center gap-2 fw-semibold"
             style={{ borderRadius: "0.5rem" }}
             type="button"
+            onClick={openAddModal}
           >
             <span
               className="d-inline-flex align-items-center justify-content-center bg-white text-primary fw-bold rounded"
@@ -131,145 +158,36 @@ export default function ContactsPage() {
           </button>
         </div>
 
-        {/* SEARCH BAR */}
-        <div className="mb-4" style={{ maxWidth: "600px" }}>
-          <div className="input-group">
-            <span
-              className="input-group-text bg-white border"
-              style={{
-                borderColor: "#cbd5e1",
-                color: "#64748b",
-                fontSize: "0.9rem",
-              }}
-            >
-              🔍
-            </span>
-            <input
-              type="text"
-              className="form-control border"
-              style={{
-                borderColor: "#cbd5e1",
-                fontSize: "0.95rem",
-              }}
-              placeholder="Tìm kiếm theo tên, email hoặc số điện thoại..."
-              aria-label="Tìm kiếm"
-            />
-          </div>
-        </div>
+        <SearchBar
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
 
         {/* CONTACT CARD LIST */}
         <div className="row g-4">
-          <div className="col-12 col-md-6 col-lg-4">
-            <div
-              className="card shadow-sm border"
-              style={{
-                borderColor: "#e5e7eb",
-                borderRadius: "8px",
-                maxWidth: "420px",
-              }}
-            >
-              <div className="card-body">
-                {/* NAME */}
-                <h5
-                  className="fw-semibold mb-3"
-                  style={{
-                    color: "#0f172a",
-                  }}
-                >
-                  Ngô Nguyễn Trung Nguyên
-                </h5>
-
-                {/* EMAIL */}
-                <div
-                  className="d-flex align-items-start mb-2"
-                  style={{
-                    fontSize: "0.95rem",
-                    color: "#334155",
-                  }}
-                >
-                  <span className="me-2">✉️</span>
-                  <span>admin@crm.com</span>
-                </div>
-
-                {/* PHONE */}
-                <div
-                  className="d-flex align-items-start mb-2"
-                  style={{
-                    fontSize: "0.95rem",
-                    color: "#334155",
-                  }}
-                >
-                  <span className="me-2">📞</span>
-                  <span>0378542944</span>
-                </div>
-
-                {/* ADDRESS */}
-                <div
-                  className="d-flex align-items-start mb-3"
-                  style={{
-                    fontSize: "0.95rem",
-                    color: "#334155",
-                  }}
-                >
-                  <span className="me-2">📍</span>
-                  <span>số 1</span>
-                </div>
-
-                {/* ACTION BUTTONS */}
-                <div className="d-flex flex-wrap gap-2">
-                  <button
-                    className="btn btn-outline-secondary d-flex align-items-center gap-2 fw-semibold"
-                    style={{
-                      fontSize: "0.9rem",
-                      borderColor: "#cbd5e1",
-                      color: "#0f172a",
-                    }}
-                    type="button"
-                  >
-                    <span role="img" aria-label="eye">
-                      👁
-                    </span>
-                    <span>Chi tiết</span>
-                  </button>
-
-                  <button
-                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center"
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      fontSize: "0.9rem",
-                      borderColor: "#cbd5e1",
-                      color: "#0f172a",
-                    }}
-                    type="button"
-                    title="Sửa"
-                  >
-                    ✏️
-                  </button>
-
-                  <button
-                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center"
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      fontSize: "0.9rem",
-                      borderColor: "#cbd5e1",
-                      color: "#0f172a",
-                    }}
-                    type="button"
-                    title="Xoá"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-
-          
+          <ContactList
+            contacts={filteredContacts}
+            onViewDetail={openDetailModal}
+            onEdit={openEditModal}
+            onDelete={handleDelete}
+          />
         </div>
       </main>
+
+      <ContactFormModal
+        show={showModal}
+        mode={modalMode}
+        formData={formData}
+        onFormChange={setFormData}
+        onSubmit={handleSubmit}
+        onClose={closeModal}
+      />
+
+      <ContactDetailModal
+        show={showDetailModal}
+        contact={selectedContact}
+        onClose={closeDetailModal}
+      />
     </div>
   );
 }
